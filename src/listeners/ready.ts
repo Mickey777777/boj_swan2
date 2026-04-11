@@ -4,9 +4,10 @@ import type { StoreRegistryValue } from '@sapphire/pieces';
 import { blue, gray, green, magenta, magentaBright, white, yellow } from 'colorette';
 import { CronJob } from 'cron';
 import type { Role, TextChannel } from 'discord.js';
-import { refreshAllUser, culcFine } from '@/lib/api';
 import { EmbedBuilder } from 'discord.js';
+import { refreshAllUser, culcFine } from '@/lib/api';
 import prisma from '@/lib/prisma';
+import { chunkLinesToEmbedFields } from '@/lib/utils';
 
 const dev = process.env.NODE_ENV !== 'production';
 
@@ -129,40 +130,22 @@ ${line03}${dev ? ` ${pad}${blc('<')}${llc('/')}${blc('>')} ${llc('DEVELOPMENT MO
 
 					for (const user of users) {
 						const filteredProblems = user.problemHolders.filter((p) => p.strick);
-						// const challengeProblems = user.problemHolders.filter((p) => p.challenge);
 						const realProblems = user.problemHolders.filter((p) => p.problem_id >= 1000);
 						const realStrickPoblems = realProblems.filter((p) => p.strick);
 						if (filteredProblems.length > 0) {
-							// stricks += `:white_check_mark:  ${user.handle} [${realStrickPoblems.length}문제/${realProblems.length}문제] ${challengeProblems.length > 0 ? '!' : ''}\n `;
 							stricks += `:white_check_mark:  ${user.handle} [${realStrickPoblems.length}문제/${realProblems.length}문제]\n `;
 							strickCount++;
 						} else {
-							// stricks += `:x:  ${user.handle} [${realStrickPoblems.length}문제/${realProblems.length}문제] ${challengeProblems.length > 0 ? '!' : ''}\n `;
 							stricks += `:x:  ${user.handle} [${realStrickPoblems.length}문제/${realProblems.length}문제]\n `;
 							notStrickCount++;
 						}
 					}
-					const strickLines = stricks.trim().split('\n');
-					const strickFields: { name: string; value: string; inline: boolean }[] = [];
-					let strickChunk = '';
-					for (const line of strickLines) {
-						if (strickChunk.length + line.length + 2 > 1024) {
-							strickFields.push({
-								name: strickFields.length === 0 ? `성공: ${strickCount}명, 실패: ${notStrickCount}명` : '\u200b',
-								value: strickChunk.trim(),
-								inline: false
-							});
-							strickChunk = '';
-						}
-						strickChunk += line + '\n ';
-					}
-					if (strickChunk.trim()) {
-						strickFields.push({
-							name: strickFields.length === 0 ? `성공: ${strickCount}명, 실패: ${notStrickCount}명` : '\u200b',
-							value: strickChunk.trim(),
-							inline: false
-						});
-					}
+
+					const strickFields = chunkLinesToEmbedFields(
+						stricks.trim().split('\n'),
+						(index) => (index === 0 ? `성공: ${strickCount}명, 실패: ${notStrickCount}명` : '\u200b'),
+						'출력할 스트릭 데이터가 없습니다.'
+					);
 
 					const embed = new EmbedBuilder()
 						.setColor(0xadff2f)
@@ -212,36 +195,19 @@ ${line03}${dev ? ` ${pad}${blc('<')}${llc('/')}${blc('>')} ${llc('DEVELOPMENT MO
 					for (const user of users) {
 						const { fine } = await culcFine(user, start);
 						if (fine > 0) {
-							// fines += `:x: ${user.handle} [${fine}원] ${challenge ? '!' : ''}\n `;
 							fines += `:x: ${user.handle} [${fine}원]\n `;
 							fineCount++;
 							fineSum += fine;
 						} else {
-							// fines += `:white_check_mark: ${user.handle} [0원] ${challenge ? '!' : ''}\n `;
 							fines += `:white_check_mark: ${user.handle} [0원]\n `;
 						}
 					}
-					const fineLines = fines.trim().split('\n');
-					const fineFields: { name: string; value: string; inline: boolean }[] = [];
-					let fineChunk = '';
-					for (const line of fineLines) {
-						if (fineChunk.length + line.length + 2 > 1024) {
-							fineFields.push({
-								name: fineFields.length === 0 ? `인원: ${fineCount}명, 합계: ${fineSum}원` : '\u200b',
-								value: fineChunk.trim(),
-								inline: false
-							});
-							fineChunk = '';
-						}
-						fineChunk += line + '\n ';
-					}
-					if (fineChunk.trim()) {
-						fineFields.push({
-							name: fineFields.length === 0 ? `인원: ${fineCount}명, 합계: ${fineSum}원` : '\u200b',
-							value: fineChunk.trim(),
-							inline: false
-						});
-					}
+
+					const fineFields = chunkLinesToEmbedFields(
+						fines.trim().split('\n'),
+						(index) => (index === 0 ? `인원: ${fineCount}명, 합계: ${fineSum}원` : '\u200b'),
+						'출력할 주간 정산 데이터가 없습니다.'
+					);
 
 					const embed = new EmbedBuilder()
 						.setColor(0xadff2f)

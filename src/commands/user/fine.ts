@@ -4,6 +4,7 @@ import { SlashCommandBuilder } from '@discordjs/builders';
 import { EmbedBuilder } from 'discord.js';
 import prisma from '@/lib/prisma';
 import { culcFine } from '@/lib/api';
+import { chunkLinesToEmbedFields } from '@/lib/utils';
 
 export class InfoCommand extends BaseCommand {
 	public constructor(context: Command.LoaderContext, options: Command.Options) {
@@ -68,26 +69,11 @@ export class InfoCommand extends BaseCommand {
 		}
 
 		const fineLines = fines.trim().split('\n');
-		const fields: { name: string; value: string; inline: boolean }[] = [];
-		let chunk = '';
-		for (const line of fineLines) {
-			if (chunk.length + line.length + 2 > 1024) {
-				fields.push({
-					name: fields.length === 0 ? `인원: ${fineCount}명, 합계: ${fineSum}원 ${finishAll ? '' : '(진행중)'}` : '\u200b',
-					value: chunk.trim(),
-					inline: false
-				});
-				chunk = '';
-			}
-			chunk += line + '\n ';
-		}
-		if (chunk.trim()) {
-			fields.push({
-				name: fields.length === 0 ? `인원: ${fineCount}명, 합계: ${fineSum}원 ${finishAll ? '' : '(진행중)'}` : '\u200b',
-				value: chunk.trim(),
-				inline: false
-			});
-		}
+		const fields = chunkLinesToEmbedFields(
+			fineLines,
+			(index) => (index === 0 ? `인원: ${fineCount}명, 합계: ${fineSum}원 ${finishAll ? '' : '(진행중)'}` : '\u200b'),
+			'출력할 벌금 데이터가 없습니다.'
+		);
 
 		const embed = new EmbedBuilder()
 			.setColor(0xadff2f)

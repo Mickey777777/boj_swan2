@@ -4,6 +4,7 @@ import { SlashCommandBuilder } from '@discordjs/builders';
 import prisma from '@/lib/prisma';
 import { EmbedBuilder } from 'discord.js';
 import { tierMapping } from '@/constants/tier';
+import { chunkLinesToEmbedFields } from '@/lib/utils';
 
 export class InfoCommand extends BaseCommand {
 	public constructor(context: Command.LoaderContext, options: Command.Options) {
@@ -59,51 +60,14 @@ export class InfoCommand extends BaseCommand {
 
 		const nonSolvedProblems = problems.filter((problem) => !user.problemHolders.some((holder) => holder.problem_id === problem.id));
 
-		const splitProblemList = (problems: typeof solvedProblems, title: string): { name: string; value: string; inline: boolean }[] => {
+		const splitProblemList = (problems: typeof solvedProblems, title: string) => {
 			const lines = problems.map((p) => {
 				let emojiId = tierMapping[p.level].emojiId;
 				let emoji = emojiId ? this.container.client.emojis.cache.get(emojiId) : ' ';
 
 				return `[${emoji} ${p.title}](https://www.acmicpc.net/problem/${p.id})`;
 			});
-			const fields = [];
-			let chunk: string[] = [];
-			let currentLength = 0;
-			let fieldCount = 1;
-
-			for (const line of lines) {
-				if (currentLength + line.length + 1 > 1024) {
-					fields.push({
-						name: `${title} (${fieldCount})`,
-						value: chunk.join('\n'),
-						inline: false
-					});
-					chunk = [line];
-					currentLength = line.length;
-					fieldCount++;
-				} else {
-					chunk.push(line);
-					currentLength += line.length + 1;
-				}
-			}
-
-			if (chunk.length > 0) {
-				fields.push({
-					name: `${title} (${fieldCount})`,
-					value: chunk.join('\n'),
-					inline: false
-				});
-			}
-
-			if (fields.length === 0) {
-				fields.push({
-					name: `${title}`,
-					value: '없음',
-					inline: false
-				});
-			}
-
-			return fields;
+			return chunkLinesToEmbedFields(lines, (index) => `${title} (${index + 1})`, '없음');
 		};
 
 		const embed = new EmbedBuilder()
