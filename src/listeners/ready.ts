@@ -142,16 +142,32 @@ ${line03}${dev ? ` ${pad}${blc('<')}${llc('/')}${blc('>')} ${llc('DEVELOPMENT MO
 							notStrickCount++;
 						}
 					}
+					const strickLines = stricks.trim().split('\n');
+					const strickFields: { name: string; value: string; inline: boolean }[] = [];
+					let strickChunk = '';
+					for (const line of strickLines) {
+						if (strickChunk.length + line.length + 2 > 1024) {
+							strickFields.push({
+								name: strickFields.length === 0 ? `성공: ${strickCount}명, 실패: ${notStrickCount}명` : '\u200b',
+								value: strickChunk.trim(),
+								inline: false
+							});
+							strickChunk = '';
+						}
+						strickChunk += line + '\n ';
+					}
+					if (strickChunk.trim()) {
+						strickFields.push({
+							name: strickFields.length === 0 ? `성공: ${strickCount}명, 실패: ${notStrickCount}명` : '\u200b',
+							value: strickChunk.trim(),
+							inline: false
+						});
+					}
+
 					const embed = new EmbedBuilder()
 						.setColor(0xadff2f)
 						.setTitle(`${new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 6).toLocaleDateString('ko-KR')} 스트릭 목록`)
-						.addFields([
-							{
-								name: `성공: ${strickCount}명, 실패: ${notStrickCount}명`,
-								value: stricks,
-								inline: false
-							}
-						])
+						.addFields(strickFields)
 						.setTimestamp()
 						.setFooter({
 							text: '스트릭 알림',
@@ -205,16 +221,32 @@ ${line03}${dev ? ` ${pad}${blc('<')}${llc('/')}${blc('>')} ${llc('DEVELOPMENT MO
 							fines += `:white_check_mark: ${user.handle} [0원]\n `;
 						}
 					}
+					const fineLines = fines.trim().split('\n');
+					const fineFields: { name: string; value: string; inline: boolean }[] = [];
+					let fineChunk = '';
+					for (const line of fineLines) {
+						if (fineChunk.length + line.length + 2 > 1024) {
+							fineFields.push({
+								name: fineFields.length === 0 ? `인원: ${fineCount}명, 합계: ${fineSum}원` : '\u200b',
+								value: fineChunk.trim(),
+								inline: false
+							});
+							fineChunk = '';
+						}
+						fineChunk += line + '\n ';
+					}
+					if (fineChunk.trim()) {
+						fineFields.push({
+							name: fineFields.length === 0 ? `인원: ${fineCount}명, 합계: ${fineSum}원` : '\u200b',
+							value: fineChunk.trim(),
+							inline: false
+						});
+					}
+
 					const embed = new EmbedBuilder()
 						.setColor(0xadff2f)
 						.setTitle(`${start.toLocaleDateString('ko-KR')} ~ ${end.toLocaleDateString('ko-KR')} 주간 정산`)
-						.addFields([
-							{
-								name: `인원: ${fineCount}명, 합계: ${fineSum}원`,
-								value: fines,
-								inline: false
-							}
-						])
+						.addFields(fineFields)
 						.setTimestamp()
 						.setFooter({
 							text: '주간 정산',

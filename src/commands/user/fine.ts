@@ -67,16 +67,32 @@ export class InfoCommand extends BaseCommand {
 			return interaction.editReply({ content: '유저가 존재하지 않습니다.' });
 		}
 
+		const fineLines = fines.trim().split('\n');
+		const fields: { name: string; value: string; inline: boolean }[] = [];
+		let chunk = '';
+		for (const line of fineLines) {
+			if (chunk.length + line.length + 2 > 1024) {
+				fields.push({
+					name: fields.length === 0 ? `인원: ${fineCount}명, 합계: ${fineSum}원 ${finishAll ? '' : '(진행중)'}` : '\u200b',
+					value: chunk.trim(),
+					inline: false
+				});
+				chunk = '';
+			}
+			chunk += line + '\n ';
+		}
+		if (chunk.trim()) {
+			fields.push({
+				name: fields.length === 0 ? `인원: ${fineCount}명, 합계: ${fineSum}원 ${finishAll ? '' : '(진행중)'}` : '\u200b',
+				value: chunk.trim(),
+				inline: false
+			});
+		}
+
 		const embed = new EmbedBuilder()
 			.setColor(0xadff2f)
 			.setTitle(`${startAll.toLocaleDateString('ko-KR')} ~ ${endAll.toLocaleDateString('ko-KR')} 벌금`)
-			.addFields([
-				{
-					name: `인원: ${fineCount}명, 합계: ${fineSum}원 ${finishAll ? '' : '(진행중)'}`,
-					value: fines,
-					inline: false
-				}
-			])
+			.addFields(fields)
 			.setTimestamp()
 			.setFooter({
 				text: '벌금 목록',
